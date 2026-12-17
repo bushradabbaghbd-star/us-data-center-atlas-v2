@@ -1,0 +1,13 @@
+dataset,record,field,original,corrected,reason
+FracTracker,sheet row 1016,state,TX,OK,El Reno is in Oklahoma; the listed coordinates also fall in Oklahoma
+Policy database,id 78024,locality,"Cullman, City of Cullman","Cullman, Cullman County",County missing; Cullman is in Cullman County
+Policy database,id 78029,state,Alabama,South Carolina,"Source is the Laurens County Advertiser, a South Carolina newspaper; Alabama has no Laurens County"
+Policy database,id 78032,end_date_moratorium,2026-02-18,2027-02-18,End date preceded adoption; the stated term is six months
+Policy database,id 78160,locality,Dubeque County,Dubuque County,Misspelled county
+Policy database,id 78193,state,Lousiana,Louisiana,Misspelled state
+Policy database,id 78259,locality,"North Mankato, Nicolett County","North Mankato, Nicollet County",Misspelled county
+Policy database,id 78317,type (derived),zoning,moratorium,"Titled 'Limited Moratorium' but tagged only Zoning, Land Use"
+Policy database,id 78362,locality,"Washington, Mongtomery County","Washington, Montgomery County",Misspelled county
+Policy database,id 78395,end_date_moratorium,2026-01-14,2027-01-14,End date preceded adoption; the stated term is six months
+Policy database,id 78397,end_date_moratorium,2026-01-06,2027-01-06,End date preceded adoption; the stated term is six months
+Policy database,id 78438,locality,"Royalton, Winsdor County","Royalton, Windsor County",Misspelled county
