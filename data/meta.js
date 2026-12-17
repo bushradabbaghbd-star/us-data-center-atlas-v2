@@ -1,0 +1,1 @@
+window.ATLAS_META={"refresh":"2026-12-16","updated":"2026-12-16","ftRecent":"2026-10-27","polRecent":"2026-12-15","polLocalRecent":"2026-11-03","ftRows":1733,"polRows":1876,"vaPec":167,"ftStatus":[["Proposed",779],["Operating",536],["Approved/Permitted/Under construction",182],["Cancelled",80],["Suspended",72],["Expanding",70],["Pre-proposal",14]]};
