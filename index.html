@@ -16,6 +16,7 @@
     <nav aria-label="Sections">
       <a href="#operating" data-tab="operating">Operating data centers</a>
       <a href="#restrictions" data-tab="restrictions">Local restrictions</a>
+      <a href="#nearby" data-tab="nearby">Backlash next door</a>
       <a href="#process" data-tab="process">How AI built this site</a>
     </nav>
     <button id="theme" type="button" aria-label="Switch between light and dark colors">Dark</button>
@@ -100,13 +101,64 @@
   </footer>
 </section>
 
+<section id="sec-nearby" data-sec="nearby" aria-labelledby="h-ne" hidden>
+  <h1 id="h-ne">Backlash next door: what comes before a restriction?</h1>
+  <p class="lede">Since mid-2024, <b data-n="neShare"></b> of local restrictions passed after a data center proposal had been logged within 25 miles. If restrictions landed in random counties of the same state, we’d expect <b data-n="neSame"></b>. That is a link, not proof that proposals cause restrictions.</p>
+  <dl class="stats" id="ne-stats"></dl>
+
+  <h2>Restrictions, proposals and operating sites on one map</h2>
+  <p>Press Play to watch proposals and restrictions build up. Operating sites always show, because the data has no opening dates.</p>
+  <figure class="mapbox">
+    <div class="map" id="ne-map"></div>
+    <div class="timeline">
+      <button type="button" id="ne-play" aria-label="Play timeline">Play</button>
+      <input type="range" id="ne-time" min="0" value="0" step="1" aria-label="Show proposals and restrictions through month">
+      <output id="ne-when" for="ne-time"></output>
+    </div>
+    <figcaption class="legend" id="ne-legend"></figcaption>
+  </figure>
+
+  <h2>Restrictions have spread away from existing data centers</h2>
+  <p>From mid-2024 through 2025, the typical restriction was <span data-n="neEarly"></span> miles from the nearest operating site. In 2026 it is <span data-n="neLate"></span> miles. Each column shows how one quarter’s restrictions split by distance.</p>
+  <div class="chart" id="ne-bands"></div>
+
+  <h2>Most came after a nearby proposal</h2>
+  <p>We checked whether FracTracker had logged a proposal within 25 miles before each restriction passed. Then we asked the same question of every U.S. county on the same dates, to see how often it would be true anyway.</p>
+  <div class="chart" id="ne-first"></div>
+  <p>Where a proposal came first, the typical gap was about <span data-n="neGap"></span> months. Another <span data-n="neAfter"></span> restrictions came before the first nearby proposal was logged, and <span data-n="neNever"></span> have none nearby at all.</p>
+
+  <h2>Across states, proposals line up with restrictions more closely</h2>
+  <p>Each dot is a state. A match score of 1 would mean the states rank in exactly the same order on both counts; 0 would mean no link.</p>
+  <div class="pair"><div class="chart" id="ne-sc-op"></div><div class="chart" id="ne-sc-pr"></div></div>
+  <p>States with many operating sites also tend to have many proposals, so we put both in one model. Each time a state’s proposals double, its restrictions run about <span data-n="nePr"></span> higher. Once proposals are counted, operating sites show no clear link.</p>
+  <div class="chart" id="ne-forest"></div>
+
+  <h2>Counts by state</h2>
+  <p>Select a state to show it on the map.</p>
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Operating sites, proposals and restrictions by state"><table id="ne-table"></table></div>
+
+  <div class="note">
+    <h2>How to read these results</h2>
+    <p><b>They don’t show cause.</b> Growing areas may attract both proposals and new rules. FracTracker may also look harder for projects in places where residents object, which would strengthen the link we see.</p>
+    <p><b>Proposal dates are when FracTracker logged them,</b> starting <span data-n="neFirstLog"></span>, not when a project was announced. Some proposals that look late may really have come first.</p>
+    <p><b>Places are approximate.</b> The policy data has no coordinates, so each restriction sits at the center of its county. The comparison uses county centers too. The instructor’s version compared against random towns instead and got a higher baseline, 48%, so the size of the gap depends on that choice.</p>
+    <p><b>Some distances are too long.</b> FracTracker lists no operating sites in <span data-n="neNoOp"></span> states, including Florida, Kansas and Utah. Some of that is probably missing data.</p>
+    <p><b>What counts.</b> “Restrictions” here means the <span data-n="neR"></span> moratoria, bans and zoning rules; the <span data-n="polOther"></span> tax and utility actions are left out. Some zoning rules allow data centers. “Proposals” means <span data-n="neP"></span> projects listed as proposed, approved, under construction, suspended or cancelled.</p>
+    <p><b>The model</b> is a negative binomial regression of restriction counts in the 50 states on log2(1 + operating sites) and log2(1 + proposals). Bars show 95% confidence intervals. Neighboring states may influence each other, which the model ignores.</p>
+  </div>
+  <footer class="src">
+    <p><b>Sources:</b> FracTracker Alliance (2026), <a href="https://www.fractracker.org/data-centers/">fractracker.org/data-centers</a>; The Data Center Policy Database (Bridges et al., 2026), <a href="https://doi.org/10.17613/PVSTG-4A775">doi.org/10.17613/PVSTG-4A775</a>. Calculations: <a href="scripts/analyze_nearby.py">analyze_nearby.py</a>.</p>
+    <p>Last updated <span data-n="updated"></span>. Data last refreshed <span data-n="refresh"></span>.</p>
+  </footer>
+</section>
+
 <section id="sec-process" data-sec="process" aria-labelledby="h-pr" class="prose" hidden>
   <h1 id="h-pr">How AI built this site</h1>
   <p class="lede">Claude, an AI model made by Anthropic, processed the data, wrote the code and drafted the text on this site. A student directed the work for a data visualization course: they set the brief, named the required sources and supplied the instructor’s instructions and reference pages.</p>
 
   <h2>The process, step by step</h2>
   <ol class="steps" id="steps">
-    <li><h3>Brief</h3><p>The student asked for three sections, named the required sources, and set limits: no copied code, no invented data, no unsupported claims, and no publishing without approval.</p></li>
+    <li><h3>Brief</h3><p>The student asked for three sections, later added the optional “Backlash next door”, named the required sources, and set limits: no copied code, no invented data, no unsupported claims, and no publishing without approval.</p></li>
     <li><h3>Collect the data</h3><p>Claude downloaded FracTracker’s public sheet as a CSV. The policy file came from the download button on datacenterpolicy.com; a second download was byte-for-byte identical.</p></li>
     <li><h3>Audit before building</h3><p>Claude counted blanks, looked for duplicates, tested every data center’s coordinates against its listed state, and read through the local policies that weren’t moratoria.</p></li>
     <li><h3>Read the instructions</h3><p>Claude couldn’t open the reference site because it required a university login. The student pasted its text instead. Claude never saw the site’s code.</p></li>
@@ -114,7 +166,9 @@
     <li><h3>Compare</h3><p>Claude checked its totals against those on the reference site and looked for the cause of each difference.</p></li>
     <li><h3>Design and build</h3><p>Claude wrote the maps, filters and tables with the open-source D3 library, and tested the map colors for color-blind readers.</p></li>
     <li><h3>Make the two charts</h3><p>Claude prepared the data for both. It built the line chart in Datawrapper, through the student’s account, and published it once the student approved. The student built and published the treemap in Flourish, following Claude’s step-by-step instructions and using text Claude drafted.</p></li>
+    <li><h3>Test the link to nearby projects</h3><p>Claude followed the methods in the instructor’s notes for “Backlash next door”: distance bands, a proposal-first test, state rankings and a regression. It wrote its own code, and used county centers where the instructor used town locations.</p></li>
     <li><h3>Test</h3><p>Claude recalculated the published figures with a separate script and checked the site in a browser at desktop and phone widths.</p></li>
+    <li><h3>Earlier version</h3><p>The student made an earlier version of this project with help from ChatGPT. This site is a separate build: Claude wrote its code from scratch, using the original datasets.</p></li>
   </ol>
 
   <h2>The brief</h2>
@@ -154,6 +208,7 @@
     <li><b>Texas and Oklahoma:</b> we count <span data-n="txTotal"></span> and <span data-n="okTotal"></span> operating sites; the reference has 64 and 5. The difference is the El Reno correction.</li>
     <li><b>Zoning:</b> we count <span data-n="polZoning"></span> zoning records and <span data-n="polOther"></span> in a separate “other” group; the reference has 86 in one group.</li>
     <li><b>Expired moratoria:</b> our count uses a later date, <span data-n="refresh"></span>, so more have run out.</li>
+    <li><b>Backlash next door:</b> we find <span data-n="neShare"></span> of restrictions followed a nearby proposal; the reference has 60%. Our baselines are <span data-n="neSame"></span> (same state) and <span data-n="neUs"></span> (all counties), against 48% there, because we compare with counties and the reference used random towns.</li>
   </ul>
 
   <h2>What this site can’t tell you</h2>
@@ -161,7 +216,7 @@
     <li><b>How many data centers the country has.</b> The source is incomplete, and “data center” can mean a telecom room or a multi-building campus.</li>
     <li><b>When sites opened.</b> FracTracker records when a row was added, not when a facility began operating, so there is no timeline on the first map.</li>
     <li><b>How much opposition exists.</b> “No pushback reported” means none was recorded. Only <span data-n="pushTotal"></span> operating sites are marked as having pushback.</li>
-    <li><b>Why communities act.</b> This site shows where and when local rules passed. It doesn’t test what caused them, and we left out the optional analysis of that question.</li>
+    <li><b>Why communities act.</b> “Backlash next door” shows that restrictions and nearby proposals tend to go together. It can’t show that one caused the other.</li>
     <li><b>What every source said.</b> Some links in the two databases no longer work. We kept them as the databases list them, and <a href="docs/link-check.csv">recorded every link</a> that didn’t load normally in an automated check. Many of those are sites that block automated visits.</li>
     <li><b>Whether the sources are neutral.</b> FracTracker is an advocacy group, and its collection choices shape the map. So do ours, such as shading a whole county for one town’s vote.</li>
   </ul>
@@ -178,6 +233,7 @@
 <script src="data/boundaries.js"></script>
 <script src="data/facilities.js"></script>
 <script src="data/policies.js"></script>
+<script src="data/nearby.js"></script>
 <script src="js/embeds.js"></script>
 <script src="js/site.js"></script>
 </body>

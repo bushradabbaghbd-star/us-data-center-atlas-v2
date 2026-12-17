@@ -5,6 +5,7 @@ Interactive maps of operating U.S. data centers and the local moratoria, bans an
 - `index.html`, `css/`, `js/`: the site (no build step; open `index.html` or use any web server)
 - `data/`, `charts/`: cleaned data used by the site and the two published charts
 - `scripts/build_data.py`: cleans the source files; `scripts/verify.py`: recalculates the published figures
+- `scripts/analyze_nearby.py`: the calculations behind “Backlash next door”; run it after `build_data.py`
 - `docs/`: data audit, corrections, link check and chart instructions
 
 The original source files are not in this repository. To rebuild, download them and save them in `data/raw/` under the names given at the top of `scripts/build_data.py`.
