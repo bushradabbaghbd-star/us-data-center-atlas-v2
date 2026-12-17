@@ -1,7 +1,7 @@
 :root{color-scheme:light;--bg:#f6f7f9;--card:#fff;--ink:#17191d;--mut:#5a606b;--line:#d9dde3;--land:#e6e9ee;--edge:#fff;--link:#1559ad;--focus:#1559ad;
---none:#257de0;--push:#f47230;--ban:#c92a3d;--mor:#257de0;--exp:#a9cbf4;--zon:#f2a600;--oth:#9299a5;--tot:#17191d}
+--none:#257de0;--push:#f47230;--ban:#c92a3d;--mor:#257de0;--exp:#a9cbf4;--zon:#f2a600;--oth:#9299a5;--tot:#17191d;--pro:#7b3fc4;--d0:#0f3f7d;--d1:#257de0;--d2:#85b5ef;--d3:#cfe0f7}
 :root[data-theme=dark]{color-scheme:dark;--bg:#111317;--card:#191b1f;--ink:#eceef1;--mut:#a3aab5;--line:#32363d;--land:#2a2e35;--edge:#191b1f;--link:#83b6f5;--focus:#83b6f5;
---none:#338ced;--push:#e76624;--ban:#d8434f;--mor:#338ced;--exp:#2c4f7a;--zon:#d28e05;--oth:#747b87;--tot:#eceef1}
+--none:#338ced;--push:#e76624;--ban:#d8434f;--mor:#338ced;--exp:#2c4f7a;--zon:#d28e05;--oth:#747b87;--tot:#eceef1;--pro:#b58af0;--d0:#b4d4fb;--d1:#4a97ee;--d2:#2c67ac;--d3:#29425f}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -65,6 +65,8 @@ thead th button.q{border:1px solid var(--line);border-radius:50%;width:20px;heig
 .chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}.chart svg{display:block;width:100%;height:auto}.chart iframe{width:100%;border:0;display:block}
 .chart text{fill:var(--ink);font-size:14px}.chart .ax text{fill:var(--mut)}.chart .ax line{stroke:var(--line)}
 .chart p{margin:8px 0 0;font-size:14px;color:var(--mut)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 16px}.chart h3{margin:0 0 6px}
+.chart .pt{fill:var(--mor);fill-opacity:.7;stroke:var(--card)}.chart .lab{font-size:13px}.cty.res{fill:var(--mor);fill-opacity:.5;cursor:default}.prp{fill:none;stroke:var(--pro);stroke-width:1.3;vector-effect:non-scaling-stroke}.opd{fill:var(--ink);stroke:var(--card);stroke-width:.5;vector-effect:non-scaling-stroke}
 #tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:6px;font-size:14px;line-height:1.4;max-width:280px}
 .prose ul li,.prose ol li{max-width:46em;margin-bottom:8px}
 .steps{list-style:none;counter-reset:s;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px 28px}
