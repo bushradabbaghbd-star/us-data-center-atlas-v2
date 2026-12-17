@@ -189,10 +189,14 @@ table("#re-table", [{ t: "State", k: "state" }, { t: "Actions", k: "n", num: 1, 
   s => jump(rm, "#re-state", s, readRe));
 
 /* charts: published embeds when available, otherwise drawn here */
-function embed(sel, src, link, title, name) {
-  $(sel).innerHTML = `<iframe src="${esc(src)}" title="${esc(title)}" height="460" loading="lazy"></iframe><p><a href="${esc(link || src)}">Open this chart in ${name}</a></p>`;
+function embed(sel, src, link, title, name, csv) {
+  $(sel).innerHTML = `<iframe src="${esc(src)}" title="${esc(title)}" height="460" loading="lazy"></iframe><p><a href="${esc(link || src)}">Open this chart in ${name}</a> · <a href="charts/${csv}" download>Download the data</a></p>`;
 }
 addEventListener("message", e => { const h = e.data && e.data["datawrapper-height"]; if (!h) return; document.querySelectorAll("#chart-line iframe").forEach(f => { if (f.contentWindow === e.source) f.height = Object.values(h)[0]; }); });
+addEventListener("message", e => {
+  const f = $("#chart-tree iframe"); if (!f || f.contentWindow !== e.source || typeof e.data !== "string") return;
+  try { const m = JSON.parse(e.data); if (m.sender === "Flourish" && m.context === "iframe.resize" && m.height > 0) f.height = Math.ceil(m.height); } catch {}
+});
 function lineChart() {
   const ys = d3.range(2019, +META.refresh.slice(0, 4) + 1), ser = [["total", "Total", "var(--tot)"], ["moratorium", T.moratorium[1], COL.moratorium], ["zoning", T.zoning[1], COL.zoning], ["ban", "Bans", COL.ban], ["other", T.other[1], COL.other]];
   const val = (k, y) => P.filter(p => p.date.startsWith(y) && (k === "total" || p.type === k)).length;
@@ -234,8 +238,8 @@ function treeChart() {
   box.insertAdjacentHTML("beforeend", `<div class="legend">${["moratorium", "zoning", "ban", "other"].map(t => `<span><i class="sw" style="background:${COL[t]}"></i>${T[t][1]}</span>`).join("")}</div><p>Source: The Data Center Policy Database. <a href="charts/flourish_actions_by_state_type.csv" download>Download the data</a></p>`);
 }
 function charts() {
-  EMB.datawrapper ? embed("#chart-line", EMB.datawrapper, EMB.datawrapperLink, "Line chart: local actions passed per year, by type", "Datawrapper") : lineChart();
-  EMB.flourish ? embed("#chart-tree", EMB.flourish, EMB.flourishLink, "Treemap: local actions by state and type", "Flourish") : treeChart();
+  EMB.datawrapper ? embed("#chart-line", EMB.datawrapper, EMB.datawrapperLink, "Line chart: local actions passed per year, by type", "Datawrapper", "datawrapper_actions_per_year.csv") : lineChart();
+  EMB.flourish ? embed("#chart-tree", EMB.flourish, EMB.flourishLink, "Treemap: local actions by state and type", "Flourish", "flourish_actions_by_state_type.csv") : treeChart();
 }
 
 /* numbers in the text, all computed from the data */
