@@ -24,6 +24,12 @@ y = collections.Counter(r["last_action_date"][:4] for r in pr if r["last_action_
 dw = list(csv.DictReader(open(R / "charts/datawrapper_actions_per_year.csv")))
 check("line chart totals", {r["Year"]: int(r["Total"]) for r in dw}, dict(sorted(y.items()))); check("line chart rows add up", all(sum(int(v) for k, v in r.items() if k not in ("Year", "Total")) == int(r["Total"]) for r in dw), True)
 tm = list(csv.DictReader(open(R / "charts/flourish_actions_by_state_type.csv"))); check("treemap total", sum(int(r["Actions"]) for r in tm), len(pr))
+nb = load("nearby.js"); ftall = raw("fractracker_data_centers_raw.csv")
+check("restrictions on tab 3", nb["nR"], sum(p["type"] != "other" for p in P)); check("proposals", nb["nP"], sum(r["status"].strip() not in ("Operating", "Expanding") for r in ftall))
+check("bands add up", (sum(nb["bands"]), sum(sum(q[1:]) for q in nb["quarters"]) + sum(not p["date"] and p["type"] != "other" for p in P)), (nb["nR"],) * 2)
+check("before, after and never add up", nb["radii"]["25"]["hit"] + nb["after"] + nb["never"], nb["radii"]["25"]["n"])
+check("state totals", (sum(s["re"] for s in nb["states"]), sum(s["pr"] for s in nb["states"])), (nb["nR"] - sum(p["st"] == "District of Columbia" for p in P), nb["nP"] - sum(r["state"].strip() == "DC" and r["status"].strip() not in ("Operating", "Expanding") for r in ftall)))
+check("tab 3 wording still holds", nb["radii"]["25"]["share"] > nb["radii"]["25"]["same"] > 0 and nb["late"]["med"] > nb["early"]["med"] and nb["rho"]["pr"] > nb["rho"]["op"] and nb["model"]["pr"]["lo"] > 1 and nb["model"]["op"]["lo"] < 1 < nb["model"]["op"]["hi"] and {"Florida", "Kansas", "Utah"} <= set(nb["noOp"]), True)
 html = (R / "index.html").read_text()
 check("local files exist", [h for h in re.findall(r'(?:href|src)="([^"#:]+)"', html) if not (R / h).exists()], [])
 if "--links" in sys.argv:
