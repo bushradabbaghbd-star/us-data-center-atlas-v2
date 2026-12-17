@@ -242,29 +242,114 @@ function charts() {
   EMB.flourish ? embed("#chart-tree", EMB.flourish, EMB.flourishLink, "Treemap: local actions by state and type", "Flourish", "flourish_actions_by_state_type.csv") : treeChart();
 }
 
+/* ---------- 3. backlash next door ---------- */
+const NB = window.ATLAS_NEARBY, pct = v => Math.round(100 * v) + "%", BAND = ["Under 25 miles", "25–50 miles", "50–100 miles", "100+ miles"];
+const chg = v => (v < 1 ? "−" : "+") + Math.abs(Math.round(100 * (v - 1))) + "%";
+stat("#ne-stats", [[num(NB.nR), "restrictions"], [num(NB.nP), "proposals logged"], [pct(NB.radii[25].share), "followed a nearby proposal"], [pct(NB.over.reOp / NB.over.re), "of restricted counties have an operating site"], [pct(NB.over.rePr / NB.over.re), "of restricted counties have a proposal"]]);
+const nMon = d3.timeMonth.range(new Date(2024, 3, 1), d3.timeMonth.offset(d3.timeMonth.floor(parse(META.refresh)), 1)), nLast = nMon.length - 1, ne = { t: nLast };
+const nm = makeMap("#ne-map", "Map of counties with restrictions, logged proposals and operating data centers. The table below gives counts by state.");
+nm.g.append("path").attr("class", "land").attr("d", path(states));
+const limits = P.filter(p => p.type !== "other"), since = new Map();
+limits.forEach(p => p.fips.forEach(f => { const d = p.date || META.refresh; if (!since.has(f) || d < since.get(f)) since.set(f, d); }));
+const nc = nm.g.append("g").selectAll("path").data([...since.keys()]).join("path").attr("class", "cty res").attr("d", f => path(ctyById.get(f)))
+  .on("mousemove", (e, f) => showTip(`<b>${esc(ctyLabel(f))}</b><br>First restriction: ${day(since.get(f))}`, e.clientX, e.clientY)).on("mouseleave", hideTip);
+nm.g.append("path").attr("class", "stroke").attr("d", stateMesh);
+const np = nm.g.append("g").style("pointer-events", "none").selectAll("circle").data(NB.prop.map(([lon, lat, d]) => ({ p: proj([lon, lat]), d })).filter(o => o.p)).join("circle").attr("class", "prp").attr("cx", o => o.p[0]).attr("cy", o => o.p[1]);
+const no = nm.g.append("g").style("pointer-events", "none").selectAll("circle").data(F).join("circle").attr("class", "opd").attr("cx", d => d.x).attr("cy", d => d.y);
+const nSize = k => { const s = Math.min(1 + Math.log2(k) * .3, 2.4) / k; np.attr("r", 3 * s); no.attr("r", 1.9 * s); };
+nm.onZoom(nSize); nSize(1);
+function drawNe() {
+  const end = ne.t === nLast ? META.refresh : iso(d3.timeDay.offset(d3.timeMonth.offset(nMon[ne.t], 1), -1));
+  nc.attr("display", f => since.get(f) <= end ? null : "none"); np.attr("display", o => (o.d ? o.d <= end : ne.t === nLast) ? null : "none");
+  const s = ne.t === nLast ? `Through ${d3.timeFormat("%b %-d, %Y")(parse(end))}` : `Through ${d3.timeFormat("%b %Y")(nMon[ne.t])}`;
+  $("#ne-when").textContent = s; $("#ne-time").value = ne.t; $("#ne-time").setAttribute("aria-valuetext", s);
+}
+let nTimer = null;
+const nStop = () => { clearInterval(nTimer); nTimer = null; $("#ne-play").textContent = "Play"; $("#ne-play").setAttribute("aria-label", "Play timeline"); };
+$("#ne-time").max = nLast; $("#ne-time").addEventListener("input", e => { nStop(); ne.t = +e.target.value; drawNe(); });
+$("#ne-play").addEventListener("click", () => { if (nTimer) return nStop(); if (ne.t === nLast) ne.t = 0; $("#ne-play").textContent = "Pause"; $("#ne-play").setAttribute("aria-label", "Pause timeline"); drawNe(); nTimer = setInterval(() => { if (ne.t >= nLast) return nStop(); ne.t++; drawNe(); }, 500); });
+$("#ne-legend").innerHTML = `<span><i class="sw" style="background:var(--mor);opacity:.5"></i>County with a restriction</span><span><svg width="12" height="12" aria-hidden="true"><circle class="prp" cx="6" cy="6" r="4.5"/></svg>Proposal logged</span><span><svg width="10" height="10" aria-hidden="true"><circle class="opd" cx="5" cy="5" r="4"/></svg>Operating site</span>`;
+table("#ne-table", [{ t: "State", k: "state" }, { t: "Restrictions", k: "re", num: 1, d: "Moratoria, bans and zoning rules passed locally." }, { t: "Proposals", k: "pr", num: 1, d: "FracTracker projects proposed, approved, under construction, suspended or cancelled." }, { t: "Operating sites", k: "op", num: 1, d: "FracTracker rows with status Operating." }],
+  NB.states.map(s => ({ ...s, state: s.st })), s => { nm.fit(stateByName.get(s)); $("#ne-map").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" }); });
+
+function canvas(sel, h, label, head = "") {
+  const box = $(sel); box.innerHTML = head; const w = Math.max(280, box.clientWidth - 24);
+  return { box, w, h, s: d3.select(box).append("svg").attr("viewBox", `0 0 ${w} ${h}`).attr("role", "img").attr("aria-label", label) };
+}
+const hover = (sel, f) => sel.on("mousemove", (e, d) => showTip(f(d), e.clientX, e.clientY)).on("mouseleave", hideTip);
+function nearCharts() {
+  { // distance bands
+    const Q = NB.quarters.filter(r => r[0] >= "2024 Q3" && r[0] <= "2026 Q3").map(r => ({ q: r[0], v: r.slice(1), n: d3.sum(r.slice(1)) }));
+    const { box, w, h, s } = canvas("#ne-bands", 340, "Share of restrictions by distance to the nearest operating site. " + Q.map(q => `${q.q}: ${pct(q.v[0] / q.n)} under 25 miles, of ${q.n}`).join("; "));
+    const x = d3.scaleBand(Q.map(q => q.q), [44, w]).paddingInner(.18), y = d3.scaleLinear([0, 1], [h - 46, 24]), a = s.append("g").attr("class", "ax");
+    [0, .5, 1].forEach(t => { a.append("line").attr("x1", 44).attr("x2", w).attr("y1", y(t)).attr("y2", y(t)); a.append("text").attr("x", 38).attr("y", y(t) + 5).attr("text-anchor", "end").text(pct(t)); });
+    Q.forEach(q => {
+      let c = 0; const g = s.append("g"), mid = x(q.q) + x.bandwidth() / 2;
+      q.v.forEach((v, i) => { g.append("rect").attr("x", x(q.q)).attr("width", x.bandwidth()).attr("y", y((c + v) / q.n) + 1).attr("height", Math.max(0, y(c / q.n) - y((c + v) / q.n) - 2)).style("fill", `var(--d${i})`); c += v; });
+      a.append("text").attr("x", mid).attr("y", 15).attr("text-anchor", "middle").text(q.n);
+      a.append("text").attr("x", mid).attr("y", h - 26).attr("text-anchor", "middle").text(q.q.slice(5)); if (q.q.endsWith("Q1") || q === Q[0]) a.append("text").attr("x", mid).attr("y", h - 8).attr("text-anchor", "middle").text(q.q.slice(0, 4));
+      hover(g.datum(q), d => `<b>${d.q}</b>: ${plural(d.n, "restriction")}<br>` + BAND.map((b, i) => `${b}: ${d.v[i]} (${pct(d.v[i] / d.n)})`).join("<br>"));
+    });
+    box.insertAdjacentHTML("beforeend", `<div class="legend">${BAND.map((b, i) => `<span><i class="sw" style="background:var(--d${i})"></i>${b}</span>`).join("")}</div><p>The number above each column is how many restrictions passed that quarter. Early quarters are small, so their shares jump around. The last quarter of 2026 is incomplete and left out.</p>`);
+  }
+  { // proposal first
+    const r = NB.radii[25], D = [["Actual restrictions", r.share, "var(--mor)"], ["Any county in the same state", r.same, "var(--oth)"], ["Any U.S. county", r.us, "var(--oth)"]];
+    const { box, w, h, s } = canvas("#ne-first", 168, "Share with a proposal logged within 25 miles beforehand. " + D.map(d => `${d[0]}: ${pct(d[1])}`).join("; "));
+    const x = d3.scaleLinear([0, .7], [0, w - 50]);
+    D.forEach(([l, v, c], i) => { const y0 = i * 56; s.append("text").attr("x", 0).attr("y", y0 + 15).text(l); s.append("rect").attr("x", 0).attr("y", y0 + 22).attr("width", x(v)).attr("height", 22).attr("rx", 4).style("fill", c); s.append("text").attr("x", x(v) + 8).attr("y", y0 + 39).style("font-weight", 600).text(pct(v)); });
+    box.insertAdjacentHTML("beforeend", `<p>${num(r.n)} restrictions since July 2024. The pattern also holds within 10 miles (${pct(NB.radii[10].share)}, against ${pct(NB.radii[10].same)} for the same state), within 50 miles (${pct(NB.radii[50].share)} against ${pct(NB.radii[50].same)}), and counting only each county’s first restriction (${pct(NB.perCounty.share)} against ${pct(NB.perCounty.same)}).</p>`);
+  }
+  for (const [sel, k, name, rho] of [["#ne-sc-op", "op", "Operating sites", NB.rho.op], ["#ne-sc-pr", "pr", "Proposals", NB.rho.pr]]) { // scatter plots
+    const { w, h, s } = canvas(sel, 330, `${name} and restrictions by state. Match score ${rho.toFixed(2)}. The table below gives every value.`, `<h3>${name} and restrictions: match score ${rho.toFixed(2)}</h3>`);
+    const x = d3.scaleSymlog([0, 300], [40, w - 14]), y = d3.scaleSymlog([0, 40], [h - 44, 20]), a = s.append("g").attr("class", "ax");
+    [0, 1, 5, 20, 100, 300].forEach(t => a.append("text").attr("x", x(t)).attr("y", h - 24).attr("text-anchor", "middle").text(t));
+    [0, 1, 5, 10, 20, 40].forEach(t => { a.append("line").attr("x1", 40).attr("x2", w).attr("y1", y(t)).attr("y2", y(t)); a.append("text").attr("x", 30).attr("y", y(t) + 5).attr("text-anchor", "end").text(t); });
+    a.append("text").attr("x", (w + 40) / 2).attr("y", h - 4).attr("text-anchor", "middle").text(`${name} (spacing shrinks as counts grow)`);
+    const L = NB.states.map(d => [Math.log1p(d[k]), Math.log1p(d.re)]), mx = d3.mean(L, d => d[0]), my = d3.mean(L, d => d[1]), b = d3.sum(L, d => (d[0] - mx) * (d[1] - my)) / d3.sum(L, d => (d[0] - mx) ** 2);
+    const at = v => y(Math.max(0, Math.expm1(my + b * (Math.log1p(v) - mx)))), top = d3.max(NB.states, d => d[k]);
+    s.append("line").attr("x1", x(0)).attr("y1", at(0)).attr("x2", x(top)).attr("y2", at(top)).style("stroke", "var(--mut)").attr("stroke-width", 2).attr("stroke-dasharray", "6 4");
+    const same = d3.group(NB.states, d => d[k] + "|" + d.re);
+    hover(s.append("g").selectAll("circle").data([...same.values()]).join("circle").attr("class", "pt").attr("cx", d => x(d[0][k])).attr("cy", d => y(d[0].re)).attr("r", d => 5 + Math.min(4, d.length - 1)), d => `<b>${d.map(q => esc(q.st)).join(", ")}</b><br>${name}: ${d[0][k]}<br>Restrictions: ${d[0].re}`);
+    NB.states.filter(d => ["Virginia", "Texas", "Michigan", "Kansas"].includes(d.st)).forEach(d => { const r = x(d[k]) > w - 90; s.append("text").attr("class", "lab").attr("x", x(d[k]) + (d.st === "Michigan" ? 0 : r ? -9 : 9)).attr("y", y(d.re) + ({ Virginia: 24, Michigan: -11 }[d.st] || 4)).attr("text-anchor", d.st === "Michigan" ? "middle" : r ? "end" : "start").text(d.st); });
+  }
+  { // forest plot
+    const D = [["Proposals", "All 50 states", NB.model.pr], ["Proposals", "Without Virginia and Texas", NB.trimmed.pr], ["Operating sites", "All 50 states", NB.model.op], ["Operating sites", "Without Virginia and Texas", NB.trimmed.op]];
+    const { box, w, h, s } = canvas("#ne-forest", 270, "Change in restrictions for each doubling. " + D.map(d => `${d[0]}, ${d[1]}: ${chg(d[2].x)}, interval ${chg(d[2].lo)} to ${chg(d[2].hi)}`).join("; "), "<h3>Change in a state’s restrictions each time its count doubles</h3>");
+    const small = w < 560, l = small ? 8 : 310, x = d3.scaleLog([.7, 2.4], [l + 8, w - 16]), a = s.append("g").attr("class", "ax");
+    [.75, 1, 1.5, 2].forEach(t => { a.append("line").attr("x1", x(t)).attr("x2", x(t)).attr("y1", 4).attr("y2", h - 28).style("stroke", t === 1 ? "var(--mut)" : null); a.append("text").attr("x", x(t)).attr("y", h - 8).attr("text-anchor", "middle").text(t === 1 ? "No change" : chg(t)); });
+    D.forEach(([n, g, m], i) => { const y0 = 34 + i * 56, c = n === "Proposals" ? "var(--pro)" : "var(--ink)";
+      s.append("text").attr("x", 0).attr("y", small ? y0 - 12 : y0 + 5).text(small ? `${n}, ${g.toLowerCase().replace("virginia", "Virginia").replace("texas", "Texas")}: ${chg(m.x)}` : `${n}, ${g.toLowerCase().replace("virginia", "Virginia").replace("texas", "Texas")}`);
+      const yy = small ? y0 + 6 : y0; s.append("line").attr("x1", x(m.lo)).attr("x2", x(m.hi)).attr("y1", yy).attr("y2", yy).style("stroke", c).attr("stroke-width", 2); s.append("circle").attr("cx", x(m.x)).attr("cy", yy).attr("r", 6).style("fill", c);
+      if (!small) s.append("text").attr("x", x(m.x)).attr("y", yy - 12).attr("text-anchor", "middle").style("font-weight", 600).text(chg(m.x)); });
+    box.insertAdjacentHTML("beforeend", "<p>Dots are estimates and lines are 95% confidence intervals. A line that crosses “No change” means the data can’t rule out no link.</p>");
+  }
+}
+
 /* numbers in the text, all computed from the data */
 const inSt = s => F.filter(d => d.st === s).length, yr = y => P.filter(p => p.date.startsWith(y)).length, pt = t => P.filter(p => p.type === t).length;
 const N = { opTotal: F.length, opStates: new Set(F.map(d => d.st)).size, vaShare: Math.round(100 * inSt("Virginia") / F.length) + "%", vaTotal: inSt("Virginia"), vaPec: META.vaPec, txTotal: inSt("Texas"), okTotal: inSt("Oklahoma"),
   mwSites: F.filter(d => d.mw != null).length, noMw: F.filter(d => !d.mwRaw).length, noSize: F.filter(d => d.size === "Unknown").length, approx: F.filter(d => d.conf !== "High").length, pushTotal: F.filter(d => d.push).length,
   ftRows: META.ftRows, polRows: META.polRows, polTotal: P.length, polCounties: acted.length, polZoning: pt("zoning"), polOther: pt("other"), noEnd: P.filter(p => p.type === "moratorium" && !p.end).length,
   pol2026: yr("2026"), y2024: yr("2024"), y2025: yr("2025"), y2026: yr("2026"),
+  neShare: pct(NB.radii[25].share), neSame: pct(NB.radii[25].same), neUs: pct(NB.radii[25].us), neEarly: Math.round(NB.early.med), neLate: Math.round(NB.late.med), neGap: Math.round(NB.radii[25].gap), neAfter: NB.after, neNever: NB.never, nePr: Math.round(100 * (NB.model.pr.x - 1)) + "%", neFirstLog: day(NB.firstLog), neNoOp: NB.noOp.length, neR: NB.nR, neP: NB.nP,
   updated: day(META.updated), refresh: day(META.refresh), ftRecent: day(META.ftRecent), polRecent: day(META.polRecent), polLocalRecent: day(META.polLocalRecent) };
 document.querySelectorAll("[data-n]").forEach(e => { const v = N[e.dataset.n]; e.textContent = typeof v === "number" ? num(v) : v; });
 
 /* tabs and theme */
-const TABS = ["operating", "restrictions", "process"]; let drawnAt = 0;
+const TABS = ["operating", "restrictions", "nearby", "process"]; let drawnAt = 0, nearAt = 0;
 function route(ev) {
   const h = location.hash.slice(1); if (h === "main") return; const t = TABS.includes(h) ? h : "operating";
   document.querySelectorAll("[data-sec]").forEach(s => { s.hidden = s.dataset.sec !== t; });
   document.querySelectorAll("nav a").forEach(a => a.dataset.tab === t ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   document.title = document.querySelector(`[data-tab="${t}"]`).textContent + " | U.S. Data Center Atlas";
   hideTip(); if (t !== "restrictions") stop(); else if (drawnAt !== innerWidth) { charts(); drawnAt = innerWidth; }
+  if (t !== "nearby") nStop(); else if (nearAt !== innerWidth) { nearCharts(); nearAt = innerWidth; }
   if (ev) { scrollTo(0, 0); $("#main").focus({ preventScroll: true }); }
 }
-let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!$("#sec-restrictions").hidden && drawnAt !== innerWidth) { charts(); drawnAt = innerWidth; } else if ($("#sec-restrictions").hidden) drawnAt = 0; }, 150); });
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!$("#sec-restrictions").hidden && drawnAt !== innerWidth) { charts(); drawnAt = innerWidth; } else if ($("#sec-restrictions").hidden) drawnAt = 0; if (!$("#sec-nearby").hidden && nearAt !== innerWidth) { nearCharts(); nearAt = innerWidth; } }, 150); });
 const theme = t => { document.documentElement.dataset.theme = t; $("#theme").textContent = t === "dark" ? "Light" : "Dark"; };
 let saved = null; try { saved = localStorage.getItem("atlas-theme"); } catch {}
 theme(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
 $("#theme").addEventListener("click", () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; theme(t); try { localStorage.setItem("atlas-theme", t); } catch {} });
-chips(); drawOp(); drawRe(); route(); addEventListener("hashchange", route);
+chips(); drawOp(); drawRe(); drawNe(); route(); addEventListener("hashchange", route);
 })();
